@@ -323,6 +323,17 @@ double timeStandard(int** a, int n, int repeats) {
     return elapsed.count();
 }
 
+/* время работы BFS по спискам со стандартной очередью за repeats прогонов, секунды */
+double timeStandardLists(Node** list, int n, int repeats) {
+    auto start = chrono::steady_clock::now();
+    for (int i = 0; i < repeats; i++) {
+        result_sink = result_sink + bfsLists(list, n, 0, false);
+    }
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double> elapsed = end - start;
+    return elapsed.count();
+}
+
 /* время работы BFS по матрице с собственной очередью за repeats прогонов, секунды */
 double timeMyQueue(int** a, int n, int repeats) {
     auto start = chrono::steady_clock::now();
@@ -334,13 +345,27 @@ double timeMyQueue(int** a, int n, int repeats) {
     return elapsed.count();
 }
 
+/* время работы BFS по спискам с собственной очередью за repeats прогонов, секунды */
+double timeMyQueueLists(Node** list, int n, int repeats) {
+    auto start = chrono::steady_clock::now();
+    for (int i = 0; i < repeats; i++) {
+        result_sink = result_sink + bfsMyQueueLists(list, n, 0, false);
+    }
+    auto end = chrono::steady_clock::now();
+    chrono::duration<double> elapsed = end - start;
+    return elapsed.count();
+}
+
 /* выводит строку сравнения времени для графа заданного порядка */
 void printTimeRow(int n, int p, bool withDensity) {
     int** testMatrix = createMatrix(n);
     generateMatrix(testMatrix, n, p);
+    Node** testList = createLists(testMatrix, n);
 
-    double standardTime = timeStandard(testMatrix, n, TIME_REPEATS);
-    double myTime = timeMyQueue(testMatrix, n, TIME_REPEATS);
+    double standardMatrix = timeStandard(testMatrix, n, TIME_REPEATS);
+    double standardLists = timeStandardLists(testList, n, TIME_REPEATS);
+    double myQueueMatrix = timeMyQueue(testMatrix, n, TIME_REPEATS);
+    double myQueueLists = timeMyQueueLists(testList, n, TIME_REPEATS);
 
     char label[32];
     if (withDensity) {
@@ -349,8 +374,10 @@ void printTimeRow(int n, int p, bool withDensity) {
     else {
         snprintf(label, sizeof(label), "%d", n);
     }
-    printf("%-15s %-25.6f %-25.6f\n", label, standardTime, myTime);
+    printf("%-15s %-18.6f %-18.6f %-18.6f %-18.6f\n",
+        label, standardMatrix, standardLists, myQueueMatrix, myQueueLists);
 
+    deleteLists(testList, n);
     freeMatrix(testMatrix, n);
 }
 
@@ -400,10 +427,12 @@ int main() {
     freeMatrix(a, n);
 
     printf("сравнение времени BFS\n");
-    printf("%-15s %-25s %-25s\n",
-           "Вершины",
-           "Стандартная очередь",
-           "Собственная очередь");
+    printf("%-15s %-18s %-18s %-18s %-18s\n",
+        "Вершины",
+        "Станд. + матрица",
+        "Станд. + списки",
+        "Своя + матрица",
+        "Своя + списки");
 
     int sizes[] = { 5, 10, 50, 100, 200 };
     int sizeCount = sizeof(sizes) / sizeof(sizes[0]);
